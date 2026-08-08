@@ -10,7 +10,32 @@ import (
 	"time"
 )
 
+// reorderArgs 把 flag 挪到位置参数前面，这样写 "go-dice 3d6 -n 6" 也能用。
+// Go 的 flag 包默认遇到第一个非 flag 就停止解析，所以这里手动重排一下。
+func reorderArgs(args []string) []string {
+	boolFlags := map[string]bool{"-q": true, "--q": true}
+	var flags, pos []string
+	i := 0
+	for i < len(args) {
+		a := args[i]
+		if strings.HasPrefix(a, "-") && a != "-" {
+			flags = append(flags, a)
+			if !boolFlags[a] && i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
+				flags = append(flags, args[i+1])
+				i += 2
+				continue
+			}
+			i++
+		} else {
+			pos = append(pos, a)
+			i++
+		}
+	}
+	return append(flags, pos...)
+}
+
 func main() {
+	os.Args = append([]string{os.Args[0]}, reorderArgs(os.Args[1:])...)
 	n := flag.Int("n", 1, "掷几次")
 	seed := flag.Int64("seed", 0, "随机种子，0 表示用当前时间")
 	quiet := flag.Bool("q", false, "只输出总点数，方便脚本用")
